@@ -1,104 +1,344 @@
-# R0-Ki — AI 순찰 로봇 관제 플랫폼
+<div align="center">
 
-**로봇의 자율 순찰부터 이상 상황 탐지, 관리자의 확인과 대응까지 연결하는 아파트 관제 서비스입니다.**
+<img src="docs/media/cover.png" alt="R0-Ki · Robot Keeper AI" width="780" />
 
-Jetson 로봇이 LiDAR와 카메라로 단지를 순찰하고, 관리자는 웹에서 로봇의 위치·영상·탐지 이벤트를 확인합니다. 탐지 결과는 증거 이미지, 입주민 알림, 순찰 리포트로 이어집니다.
+# R0-Ki
 
-| 구분 | 내용 |
+**아파트 단지를 위한 AI 자율 순찰 로봇 & 실시간 관제 서비스**
+
+<img src="https://img.shields.io/badge/SSAFY-공통_프로젝트_우수상-2563EB?style=flat-square" alt="SSAFY 공통 프로젝트 우수상" />
+
+**2026.07 – 2026.08** &nbsp; | &nbsp; **7인 팀 프로젝트** &nbsp; | &nbsp; **AIoT · Web**
+
+[소개 영상](#서비스-소개-영상) &nbsp; · &nbsp; [시연 시나리오](exec/DEMO_SCENARIO.md) &nbsp; · &nbsp; [기술 문서](docs/TECHNICAL_OVERVIEW.md)
+
+</div>
+
+---
+
+## 목차
+
+[프로젝트 소개](#프로젝트-소개) · [팀 구성](#팀-구성) · [기술 스택](#기술-스택) · [시스템 아키텍처](#시스템-아키텍처) · [주요 기능](#주요-기능) · [아키텍처 & 기술 특징](#아키텍처--기술-특징) · [프로젝트 산출물](#프로젝트-산출물)
+
+## 프로젝트 소개
+
+**R0-Ki는 아파트 단지의 주차 이상·쓰레기·응급상황을 탐지하는 AI 자율 순찰 로봇과 웹 관제 서비스입니다.**
+
+로봇의 위치와 현장 영상을 실시간으로 확인하고, 탐지 이벤트 처리부터 순찰 보고서와 AI 요약까지 하나의 화면에서 관리합니다.
+
+| 순찰 | 탐지 | 기록 |
+| :---: | :---: | :---: |
+| LiDAR·SLAM 지도와 Nav2 자율주행 | 차량·쓰레기·사람 자세 인식 | 이벤트 이력·순찰 보고서·AI 요약 |
+
+## 팀 구성
+
+<table align="center">
+<tr>
+<td align="center" width="210">
+<img src="docs/media/team/an-seongyun.png" alt="안성윤 팀원 합성 사진" width="140" /><br />
+<strong>안성윤</strong><br />
+<sub>팀장 · IoT</sub>
+</td>
+<td align="center" width="210">
+<img src="docs/media/team/hwang-hyeyoung.png" alt="황혜영 팀원 합성 사진" width="140" /><br />
+<strong>황혜영</strong><br />
+<sub>Backend</sub>
+</td>
+<td align="center" width="210">
+<img src="docs/media/team/park-eunseo.png" alt="박은서 팀원 합성 사진" width="140" /><br />
+<strong>박은서</strong><br />
+<sub>Frontend</sub>
+</td>
+<td align="center" width="210">
+<img src="docs/media/team/lee-geunhwa.png" alt="이근화 팀원 합성 사진" width="140" /><br />
+<strong>이근화</strong><br />
+<sub>Backend</sub>
+</td>
+</tr>
+</table>
+
+<table align="center">
+<tr>
+<td align="center" width="210">
+<img src="docs/media/team/kim-kangmin.png" alt="김강민 팀원 합성 사진" width="140" /><br />
+<strong>김강민</strong><br />
+<sub>AI</sub>
+</td>
+<td align="center" width="210">
+<img src="docs/media/team/lee-songmin.png" alt="이송민 팀원 합성 사진" width="140" /><br />
+<strong>이송민</strong><br />
+<sub>IoT · Infra</sub>
+</td>
+<td align="center" width="210">
+<img src="docs/media/team/moon-seongung.png" alt="문성웅 팀원 합성 사진" width="140" /><br />
+<strong>문성웅</strong><br />
+<sub>Frontend · AI</sub>
+</td>
+</tr>
+</table>
+
+## 기술 스택
+
+### Frontend
+
+<img src="https://img.shields.io/badge/React-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React" /> <img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" /> <img src="https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite&logoColor=white" alt="Vite" /> <img src="https://img.shields.io/badge/Tailwind%20CSS-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS" />
+
+Zustand · Three.js / React Three Fiber · Recharts
+
+### Backend
+
+<img src="https://img.shields.io/badge/Java%2021-E76F00?style=flat-square" alt="Java 21" /> <img src="https://img.shields.io/badge/Spring%20Boot-6DB33F?style=flat-square&logo=springboot&logoColor=white" alt="Spring Boot" /> <img src="https://img.shields.io/badge/MySQL-4479A1?style=flat-square&logo=mysql&logoColor=white" alt="MySQL" /> <img src="https://img.shields.io/badge/MQTT-660066?style=flat-square&logo=mqtt&logoColor=white" alt="MQTT" />
+
+Spring Security · JPA · Flyway · JWT · SSE
+
+### Robot · AI
+
+<img src="https://img.shields.io/badge/ROS%202-22314E?style=flat-square&logo=ros&logoColor=white" alt="ROS 2" /> <img src="https://img.shields.io/badge/NVIDIA%20Jetson-76B900?style=flat-square&logo=nvidia&logoColor=black" alt="NVIDIA Jetson" /> <img src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python" />
+
+ESP32 · YDLIDAR · SLAM Toolbox · Nav2 · YOLO26n · PaddleOCR · ONNX / TensorRT
+
+### Infra
+
+<img src="https://img.shields.io/badge/AWS%20EC2-FF9900?style=flat-square" alt="AWS EC2" /> <img src="https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker" /> <img src="https://img.shields.io/badge/Nginx-009639?style=flat-square&logo=nginx&logoColor=white" alt="Nginx" /> <img src="https://img.shields.io/badge/GitLab%20CI-FC6D26?style=flat-square&logo=gitlab&logoColor=white" alt="GitLab CI" />
+
+Docker Compose · Mosquitto · Jetson Pull OTA
+
+## 시스템 아키텍처
+
+<img src="docs/media/architecture.svg" alt="R0-Ki 시스템 아키텍처: 관제 웹, API 서버, MQTT, 로봇과 엣지 AI" width="900" />
+
+| 연결 | 역할 |
 | --- | --- |
-| 개발 기간 | 2026.07 – 2026.08 |
-| 팀 구성 | 7인 · Frontend / Backend / IoT / AI / Infra |
-| 수상 | SSAFY 공통 프로젝트 우수상 (2위) · 2026.08.10 |
-| 제품 / 서버 | R0-Ki / oneloop |
-
-[주요 기능](#주요-기능) · [전체 구조](#전체-구조) · [기술 구성](#기술-구성) · [실행과 검증](#실행과-검증) · [파트별 문서](#파트별-문서)
-
-## 서비스 화면
-
-![관제 웹의 지도·구역·순찰 경로 설정 화면](docs/verification/zone-editor-desktop.png)
-
-관제 웹에서 단지 지도를 확인하고 순찰 구역과 경로를 설정합니다. 실제 로봇 운용에는 지도 생성·경로 설정·로봇 연결이 필요합니다.
+| MQTT | 로봇 명령·위치·상태·처리 결과 전달 |
+| SSE | 관제 웹에 위치·상태 변화와 알림 전달 |
+| REST | 관리자 기능·탐지 이벤트 저장·차량 판정 |
+| MJPEG | 로봇 카메라 영상 스트리밍 |
 
 ## 주요 기능
 
-| 기능 | 동작 |
+### 01. 지도 생성 · 순찰 경로 설정
+
+로봇으로 지도를 생성하고, 관제 웹에서 주차 구역·순찰 구역과 웨이포인트를 설정합니다. 저장한 지도와 경로를 실제 순찰에 연결합니다.
+
+<details>
+<summary>지도 설정 화면 보기</summary>
+
+<p align="center"><img src="docs/media/screens/map-setup.svg" alt="지도와 순찰 구역 설정" width="560" /></p>
+
+</details>
+
+### 02. 자율 순찰 · 실시간 관제
+
+관리자가 순찰을 시작하면 로봇이 지정된 경로를 이동합니다. 웹에서 현재 위치·배터리·동작 상태와 카메라 영상을 확인하고, 필요한 경우 순찰을 정지합니다.
+
+<p align="center"><img src="docs/media/screens/dashboard.svg" alt="로봇 위치·상태·이벤트를 확인하는 관제 대시보드" width="560" /></p>
+
+### 03. 차량 · 환경 · 응급상황 탐지
+
+| 탐지 대상 | 제공 기능 |
 | --- | --- |
-| 자율 순찰·지도 생성 | LiDAR 기반 SLAM 맵핑, 구역·웨이포인트 등록, Nav2 경로 순찰 |
-| 실시간 관제 | MQTT로 로봇 위치·상태를 수신하고 SSE로 웹에 반영, MJPEG 카메라 영상 제공 |
-| 이상 상황 탐지 | 사람 자세·쓰레기·재활용 구역 상태·차량 번호판 탐지와 증거 이미지 기록 |
-| 이벤트 처리·알림 | 관리자가 탐지 이벤트를 확인·처리하고, 차량 판정 결과에 따라 입주민에게 SMS 통지 |
-| 순찰 기록·인사이트 | 순찰 이력·통계, AI 순찰 요약·주/월 인사이트, 리포트 PDF |
+| 차량 | 번호판 인식 후 등록 차량·주차 구역과 비교해 미등록·주차 이상 판정 |
+| 쓰레기·분리수거장 | 무단 투기 쓰레기와 분리수거함 포화 탐지 |
+| 사람 자세 | 쓰러진 사람 등 확인이 필요한 장면 탐지 및 긴급 이벤트 전달 |
 
-### 사용 흐름
+### 04. 이벤트 확인 · 처리 · 알림
 
-1. **준비** — 관리자·단지·로봇 등록 → 맵핑 → 순찰 구역·경로 설정
-2. **순찰** — 웹의 시작 요청 → 서버 명령 → 로봇 응답 → 자율 주행
-3. **관제·대응** — 위치·영상 확인 → 이상 상황 탐지 → 증거·이벤트 기록 → 관리자 처리·알림
-4. **종료·확인** — 실제 정지 ACK 확인 → 순찰 완료 확정 → 이력·요약 확인
+탐지한 상황을 증거 이미지·위치·시간과 함께 조회하고 처리 상태를 관리합니다. 긴급 상황은 관제 화면에 알리고, 차량 판정 결과에 따라 입주민에게 SMS를 보냅니다. 발송 내역도 확인할 수 있습니다.
 
-## 전체 구조
+<p align="center"><img src="docs/media/screens/event-detail.svg" alt="현장 증거와 이벤트 상세 정보" width="560" /></p>
+
+<p align="center"><img src="docs/media/screens/emergency-alert.svg" alt="응급상황 긴급 알림" width="560" /></p>
+
+### 05. 순찰 이력 · 보고서
+
+순찰별 이동 경로, 발생 이벤트와 AI 요약을 조회합니다. 보고서를 PDF로 내려받아 순찰 기록을 공유할 수 있습니다.
+
+<p align="center"><img src="docs/media/screens/patrol-report.svg" alt="순찰 경로·이벤트·요약을 담은 보고서" width="560" /></p>
+
+### 06. 통계 분석 · AI 인사이트
+
+기간·유형·구역별 이벤트 발생 추이와 처리 현황을 확인합니다. 집계된 데이터를 바탕으로 주·월 단위 AI 인사이트를 제공합니다.
+
+<p align="center"><img src="docs/media/screens/statistics.svg" alt="기간별 이벤트 발생과 처리 현황 통계" width="560" /></p>
+
+<details>
+<summary>AI 인사이트 화면 보기</summary>
+
+<p align="center"><img src="docs/media/screens/ai-insight.svg" alt="통계를 바탕으로 생성한 AI 인사이트" width="560" /></p>
+
+</details>
+
+<details>
+<summary><strong>관리 기능 더 보기</strong></summary>
+
+- 관리자 회원가입·로그인과 단지 온보딩
+- 로봇 등록·정보 수정·상태 확인
+- 입주민·차량 등록 정보 관리
+- 지도 관리와 순찰 구역·웨이포인트 편집
+
+</details>
+
+## 아키텍처 & 기술 특징
+
+### 지도 생성부터 관제·주행까지 연결한 자율 순찰
+
+- LiDAR·SLAM으로 생성한 지도 위에 순찰 구역과 웨이포인트를 설정하고, Nav2의 경로 계획을 실제 조향·바퀴 제어로 연결
+- 로봇의 지도 좌표를 관제 화면에 맞게 변환해 위치·경로·탐지 지점을 같은 지도 기준으로 표시
+
+### 이동 중 번호판 인식 보완과 위치 기반 주차 판정
+
+- 객체 추적으로 같은 대상을 연결하고, 여러 프레임의 OCR 결과 중 신뢰도가 높은 후보를 다수결로 통합해 흔들림·각도에 따른 인식 오차 보완
+- 번호판 인식 결과와 카메라·LiDAR로 계산한 차량 위치를 서버에 전달하고, 등록 차량·주차 구역을 함께 비교해 주차 상태 판정
+
+### 명령 전송과 실제 동작을 구분하는 실시간 관제
+
+- MQTT로 로봇 명령·위치·상태를 교환하고, SSE로 변경 사항을 관제 웹에 전달
+- 정지 명령을 보낸 즉시 완료 처리하지 않고, 해당 `commandId`의 성공 ACK를 확인한 뒤 순찰 완료를 확정해 서버 상태와 로봇 동작의 불일치 방지
+
+### 이벤트 기록과 외부 호출의 실패 분리
+
+- 탐지 이벤트 저장 트랜잭션이 커밋된 뒤 별도 워커에서 SMS·AI 호출을 수행해, 외부 서비스 실패가 이벤트 저장을 되돌리지 않도록 분리
+- 순찰 기록·통계 집계를 입력으로 AI 요약과 인사이트를 생성하고, 작업 상태와 결과를 저장해 후속 처리 현황 확인
+
+[핵심 기술 상세](docs/TECHNICAL_OVERVIEW.md) · [탐지 모델 평가](ai/Yolo/docs/models.md) · [OCR 모델 평가](ai/Ocr/docs/models.md)
+
+## 프로젝트 산출물
+
+<details>
+<summary><strong>발표 자료 · 시연</strong></summary>
+
+<img src="docs/media/cover.png" alt="최종 발표 자료 표지" width="560" />
+
+[최종 발표 PDF · 106쪽](docs/deliverables/assets/presentation.pdf)
+
+**시연 흐름**
+
+순찰 시작 → 차량 판정 → 쓰레기 탐지 → 긴급 이벤트 확인 → 순찰 종료 → 보고서 조회
+
+[전체 시연 시나리오](exec/DEMO_SCENARIO.md)
+
+</details>
+
+[요구사항 정의서 ↗](https://app.notion.com/p/39d66eca32158024acbbc6ae3ff67a32)
+
+
+<details>
+<summary><strong>화면 설계 · 바로 보기</strong></summary>
+
+<img src="docs/media/dashboard.jpg" alt="관제 화면" width="760" />
+
+| 화면 | 역할 |
+| --- | --- |
+| 온보딩 | 계정·단지·로봇 등록, 지도 생성과 경로 설정 |
+| 관제 대시보드 | 로봇 위치·영상·이벤트 확인, 순찰 시작·정지 |
+| 이벤트 | 현장 증거·위치·시간 조회와 처리 상태 관리 |
+| 순찰 이력·보고서 | 이동 경로·탐지 이벤트·AI 요약 확인 |
+| 통계 | 기간·유형·구역별 집계와 AI 인사이트 |
+
+[화면 설계 노션 원문 ↗](https://app.notion.com/p/34e66eca32158297ab0881916517b6e2) · [화면 설계 PDF](docs/deliverables/assets/wireframes.pdf)
+
+</details>
+
+<details>
+<summary><strong>데이터베이스 설계 · 관계도 보기</strong></summary>
+
+팀 ERD와 현재 저장소의 외래키 관계를 확인할 수 있습니다.
+
+[팀 ERDCloud](https://www.erdcloud.com/d/kTTyfAJtEm6TKszvf)
 
 ```mermaid
 flowchart LR
-  Web["관제 웹 · React"]
-  API["API 서버 · Spring Boot"]
-  Broker["MQTT Broker"]
-  Robot["Jetson 로봇 · ROS 2 / Nav2 / SLAM"]
-  Vision["엣지 AI · YOLO / OCR"]
-  DB[(MySQL)]
-  External["LLM 요약 / SMS"]
-
-  Web -->|REST · 관리자 JWT| API
-  API -->|SSE 위치·이벤트| Web
-  API -->|순찰·맵핑 명령| Broker
-  Broker -->|command| Robot
-  Robot -->|pose · status · ACK| Broker
-  Broker --> API
-  Robot -->|MJPEG 영상| Web
-  Vision -->|ROS 탐지 결과| Robot
-  Robot -->|REST · 로봇 토큰 · 탐지 이벤트| API
-  API --> DB
-  API --> External
+  apartment_complexes -->|apartment_complex_id| analytics_ai_insights
+  apartment_complexes -->|apartment_complex_id| mapping_sessions
+  apartment_complexes -->|apartment_complex_id| members
+  apartment_complexes -->|apartment_complex_id| patrol_maps
+  apartment_complexes -->|apartment_complex_id| patrol_robots
+  apartment_complexes -->|apartment_complex_id| residents
+  checkpoints -->|zone_id| navigation_waypoints
+  checkpoints -->|checkpoint_id| patrol_checkpoint_visits
+  detected_events -->|event_id| event_evidence
+  detected_events -->|event_id| event_processing_history
+  detected_events -->|event_id| notifications
+  members -->|processing_member_id| event_processing_history
+  patrol_maps -->|active_map_id| apartment_complexes
+  patrol_maps -->|map_id| checkpoints
+  patrol_maps -->|result_map_id| mapping_sessions
+  patrol_maps -->|map_id| navigation_waypoints
+  patrol_maps -->|map_id| patrols
+  patrol_robots -->|robot_id| detected_events
+  patrol_robots -->|robot_id| mapping_sessions
+  patrol_robots -->|robot_id| patrols
+  patrols -->|patrol_id| detected_events
+  patrols -->|patrol_id| patrol_ai_summaries
+  patrols -->|patrol_id| patrol_checkpoint_visits
+  patrols -->|patrol_id| route_positions
+  residents -->|recipient_resident_id| notifications
+  residents -->|resident_id| registered_vehicles
 ```
 
-### 파트별 역할
 
-| 파트 | 책임 | 상세 문서 |
-| --- | --- | --- |
-| Frontend | 관제 대시보드·지도·영상·온보딩·통계 화면 | [Frontend README](frontend/README.md) |
-| Backend | 인증·순찰 상태·이벤트·알림·실시간 연동·리포트 | [Backend README](backend/README.md) |
-| IoT | 센서·구동 제어, 맵핑·주행, 명령·응답, 탐지 이벤트 전송 | [Robot README](robot/README.md) |
-| AI | 엣지 객체 탐지·번호판 OCR, 서버 요약·인사이트 | [AI README](ai/README.md) |
-| Infra | EC2·MQTT·서비스 배포, GitLab CI/CD, Jetson Pull OTA | [Infra README](infra/README.md) |
-
-## 기술 구성
-
-| 영역 | 주요 기술 |
+| 테이블 | 최초 정의 |
 | --- | --- |
-| Web | React 18, TypeScript, Vite, Zustand, Tailwind CSS, Three.js / R3F, Recharts |
-| API | Java 21, Spring Boot 4.1, Spring Security, JPA, Flyway, JWT, SSE |
-| 데이터·통신 | MySQL, MQTT / Eclipse Paho, REST, MJPEG |
-| Robot | Jetson Orin Nano, ESP32, YDLIDAR, ROS 2 Humble, Nav2, SLAM Toolbox |
-| AI | YOLO26n, PaddleOCR, ONNX / TensorRT, GMS Chat Completions |
-| 운영 | AWS EC2, Docker Compose, Nginx, Mosquitto, GitLab Runner |
+| apartment_complexes | V1__create_initial_schema.sql |
+| members | V1__create_initial_schema.sql |
+| residents | V1__create_initial_schema.sql |
+| registered_vehicles | V1__create_initial_schema.sql |
+| patrol_maps | V1__create_initial_schema.sql |
+| checkpoints | V1__create_initial_schema.sql |
+| patrol_robots | V1__create_initial_schema.sql |
+| patrols | V1__create_initial_schema.sql |
+| route_positions | V1__create_initial_schema.sql |
+| detected_events | V1__create_initial_schema.sql |
+| event_evidence | V1__create_initial_schema.sql |
+| event_processing_history | V1__create_initial_schema.sql |
+| notifications | V1__create_initial_schema.sql |
+| patrol_ai_summaries | V1__create_initial_schema.sql |
+| patrol_checkpoint_visits | V5__create_patrol_checkpoint_visits.sql |
+| mapping_sessions | V9__create_mapping_sessions.sql |
+| analytics_ai_insights | V13__create_analytics_ai_insights.sql |
+| navigation_waypoints | V15__create_navigation_waypoints.sql |
 
-모델의 학습 조건·평가 지표는 [탐지 모델 문서](ai/Yolo/docs/models.md)와 [OCR 모델 문서](ai/Ocr/docs/models.md)에 정리했습니다.
 
-## 주요 설계
+[DB 설계 상세](docs/deliverables/DATABASE.md)
 
-### 명령 전달과 실제 동작 완료 구분
+</details>
 
-서버의 명령 전송만으로 순찰 완료를 확정하지 않습니다. 로봇과 `commandId`가 일치하는 성공 ACK를 확인한 뒤 상태를 전환합니다. 로봇 위치·상태는 MQTT로 수집하고 SSE로 관제 화면에 전달합니다.
+[API 명세서 ↗](https://app.notion.com/p/65e66eca321583aa97ea011e156a6eb4)
 
-### 탐지 이벤트 저장과 외부 작업 분리
 
-이벤트·알림 상태를 먼저 저장하고, 커밋 이후 전용 비동기 워커에서 SMS·AI 요약·인사이트를 처리합니다. 외부 호출 실패와 이벤트 저장을 구분해 처리 결과를 추적합니다.
+[기능 테스트 시나리오·결과 ↗](https://app.notion.com/p/3b366eca3215809ba3dace62bb85b8ae)
 
-### 로봇 안전 제어와 승인된 배포
 
-로봇 런타임이 시리얼 연결을 단독으로 관리하고, 센서·AI 준비 상태와 heartbeat를 확인합니다. Robot 배포는 브랜치 병합만으로 실행하지 않으며, 버전 태그와 수동 승인 이후 Jetson이 릴리스를 검증·적용합니다.
+<details>
+<summary><strong>포팅 · 배포 · 운영 문서</strong></summary>
 
-## 실행과 검증
+- [포팅 매뉴얼](exec/README.md)
+- [외부 서비스 설정](exec/EXTERNAL_SERVICES.md)
+- [운영 절차](infra/OPERATIONS.md)
+- [CI/CD](infra/CICD_V2_OPERATIONS.md) · [Jetson OTA](infra/jetson/README.md)
+
+</details>
+
+<details>
+<summary>디렉터리 구조</summary>
+
+```text
+R0-Ki/
+├── frontend/   # 관제 웹
+├── backend/    # API · 이벤트 · 보고서
+├── robot/      # 자율주행 · 하드웨어 제어
+├── ai/         # 탐지·OCR 학습과 평가
+├── infra/      # 서버 배포 · CI/CD · Jetson OTA
+├── exec/       # 시연 · 외부 서비스 설정
+└── docs/       # 기술 문서 · 화면·영상 자료
+```
+
+</details>
+
+## 실행 방법
+
+<details>
+<summary><strong>저장소 받기 · Web · Backend 실행</strong></summary>
 
 ### 저장소 받기
 
@@ -134,7 +374,11 @@ cd backend
 
 API 문서: 서버 실행 후 `/swagger-ui.html`. [Backend 상세 안내](backend/README.md)
 
-### 검증 명령
+</details>
+
+<details>
+<summary><strong>파트별 검증 명령</strong></summary>
+
 
 | 파트 | 명령 | 범위 |
 | --- | --- | --- |
@@ -145,15 +389,10 @@ API 문서: 서버 실행 후 `/swagger-ui.html`. [Backend 상세 안내](backen
 
 Web 명령은 `frontend/`, Backend 명령은 `backend/`, Robot 명령은 저장소 루트에서 실행합니다. 실물 로봇의 센서·구동·통신 확인은 [Robot 운영 안내](robot/README.md)의 환경·절차를 따릅니다.
 
-## 파트별 문서
+</details>
 
-- **서비스·API:** [Frontend](frontend/README.md), [Backend](backend/README.md)
-- **로봇·AI:** [Robot](robot/README.md), [하드웨어](robot/hardware/README.md), [AI](ai/README.md), [Robot–AI ROS 계약](robot/docs/ai-ros-contract-v1.md)
-- **배포·운영:** [인프라 안내](infra/README.md), [운영 절차](infra/OPERATIONS.md), [CI/CD](infra/CICD_V2_OPERATIONS.md), [Jetson 서비스·OTA](infra/jetson/README.md)
-- **시연·협업:** [시연 시나리오](exec/DEMO_SCENARIO.md), [외부 서비스 설정](exec/EXTERNAL_SERVICES.md), [기존 협업 규칙](docs/collaboration.md)
+## 서비스 소개 영상
 
-## 저장소 안내
-
-이 저장소는 SSAFY 팀 프로젝트의 전체 소스와 Git 이력을 보존해 옮긴 GitHub 사본입니다. [원본 GitLab](https://lab.ssafy.com/s15-webmobile3-sub1/S15P11E103)은 그대로 유지하며, 기존 GitLab Runner·실서버·Jetson 배포 설정은 GitHub 저장소와 자동 연결되지 않습니다.
-
-GitHub의 일반 파일 크기 제한에 맞춰 대용량 노트북 한 경로를 Git LFS로 전환했습니다. 커밋 작성자·날짜·내용과 브랜치·태그를 보존했으며, LFS 전환에 따라 커밋 SHA는 변경됐습니다. README 정리는 이전 이력 위에 별도 커밋으로 추가했습니다.
+<p class="video-fallback" align="center">
+<a href="docs/media/intro.mp4"><img src="docs/media/intro-preview.gif" alt="R0-Ki 소개 영상 미리보기 · 클릭하면 전체 영상 재생" width="640" /><br /><strong>▶ 소개 영상 재생 · 1분 38초</strong></a>
+</p>
