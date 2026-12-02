@@ -1,196 +1,159 @@
-# R0-Ki (한바퀴) — AI 순찰 로봇 관제 플랫폼
+# R0-Ki — AI 순찰 로봇 관제 플랫폼
 
-아파트 단지를 자율 순찰하는 로봇과, 관리자가 실시간으로 관제·대응하는 웹 플랫폼입니다.
+**로봇의 자율 순찰부터 이상 상황 탐지, 관리자의 확인과 대응까지 연결하는 아파트 관제 서비스입니다.**
 
-로봇이 LiDAR·카메라로 단지를 돌며 이상 상황을 탐지하면, 관제 화면·알림·통계 인사이트로 이어집니다. Frontend / Backend / IoT(Robot) / AI 네 파트가 하나의 운영 루프로 연결됩니다.
+Jetson 로봇이 LiDAR와 카메라로 단지를 순찰하고, 관리자는 웹에서 로봇의 위치·영상·탐지 이벤트를 확인합니다. 탐지 결과는 증거 이미지, 입주민 알림, 순찰 리포트로 이어집니다.
 
 | 구분 | 내용 |
 | --- | --- |
-| 제품명 | R0-Ki (관제 UI) |
-| 서버 | oneloop (Spring Boot) |
-| 로봇 런타임 | Hanbakwi / Jetson 통합 프로세스 |
-| MQTT 네임스페이스 | `hanbakwi/v1/robots/{robotKey}/…` |
+| 개발 기간 | 2026.07 – 2026.08 |
+| 팀 구성 | 7인 · Frontend / Backend / IoT / AI / Infra |
+| 수상 | SSAFY 공통 프로젝트 우수상 (2위) · 2026.08.10 |
+| 제품 / 서버 | R0-Ki / oneloop |
 
----
+[주요 기능](#주요-기능) · [전체 구조](#전체-구조) · [기술 구성](#기술-구성) · [실행과 검증](#실행과-검증) · [파트별 문서](#파트별-문서)
+
+## 서비스 화면
+
+![관제 웹의 지도·구역·순찰 경로 설정 화면](docs/verification/zone-editor-desktop.png)
+
+관제 웹에서 단지 지도를 확인하고 순찰 구역과 경로를 설정합니다. 실제 로봇 운용에는 지도 생성·경로 설정·로봇 연결이 필요합니다.
 
 ## 주요 기능
 
-- **실시간 관제**: 로봇 위치·상태 SSE, MJPEG 라이브 카메라, 긴급/장애물 알림
-- **순찰·맵핑**: Nav2 웨이포인트 순찰, 게임패드 SLAM 맵핑 → 지도·구역·경로 온보딩
-- **탐지 이벤트**: 사람·쓰레기·재활용 구역·차량(번호판) 탐지 → 증거 이미지·처리 상태
-- **입주민 알림**: 등록 차량·연락처 기반 SMS 통지
-- **통계·AI 인사이트**: 이벤트 집계 차트 + 주/월 LLM 리포트, 순찰 AI 요약·PDF
+| 기능 | 동작 |
+| --- | --- |
+| 자율 순찰·지도 생성 | LiDAR 기반 SLAM 맵핑, 구역·웨이포인트 등록, Nav2 경로 순찰 |
+| 실시간 관제 | MQTT로 로봇 위치·상태를 수신하고 SSE로 웹에 반영, MJPEG 카메라 영상 제공 |
+| 이상 상황 탐지 | 사람 자세·쓰레기·재활용 구역 상태·차량 번호판 탐지와 증거 이미지 기록 |
+| 이벤트 처리·알림 | 관리자가 탐지 이벤트를 확인·처리하고, 차량 판정 결과에 따라 입주민에게 SMS 통지 |
+| 순찰 기록·인사이트 | 순찰 이력·통계, AI 순찰 요약·주/월 인사이트, 리포트 PDF |
 
----
+### 사용 흐름
 
-## 시스템 아키텍처
+1. **준비** — 관리자·단지·로봇 등록 → 맵핑 → 순찰 구역·경로 설정
+2. **순찰** — 웹의 시작 요청 → 서버 명령 → 로봇 응답 → 자율 주행
+3. **관제·대응** — 위치·영상 확인 → 이상 상황 탐지 → 증거·이벤트 기록 → 관리자 처리·알림
+4. **종료·확인** — 실제 정지 ACK 확인 → 순찰 완료 확정 → 이력·요약 확인
+
+## 전체 구조
 
 ```mermaid
 flowchart LR
-  subgraph client [Frontend]
-    FE[R0-Ki Web]
-  end
-  subgraph server [Backend oneloop]
-    REST[REST API]
-    SSE[SSE]
-    MQTT_BE[MQTT Bridge]
-    GMS[GMS LLM]
-    SMS[SMS]
-  end
-  subgraph edge [Jetson Robot]
-    IOT[roki-iot Runtime]
-    ESP[ESP32]
-    NAV[ROS2 Nav2 SLAM]
-    AIRT[AI Runtime]
-  end
+  Web["관제 웹 · React"]
+  API["API 서버 · Spring Boot"]
+  Broker["MQTT Broker"]
+  Robot["Jetson 로봇 · ROS 2 / Nav2 / SLAM"]
+  Vision["엣지 AI · YOLO / OCR"]
+  DB[(MySQL)]
+  External["LLM 요약 / SMS"]
 
-  FE <-->|JWT REST| REST
-  FE <-->|SSE| SSE
-  FE -->|MJPEG stream| IOT
-  REST --> MQTT_BE
-  MQTT_BE <-->|command pose status ack| IOT
-  IOT -->|serial| ESP
-  IOT --> NAV
-  AIRT -->|ROS detections| IOT
-  IOT -->|robot token REST events| REST
-  REST --> GMS
-  REST --> SMS
-  SSE --> FE
+  Web -->|REST · 관리자 JWT| API
+  API -->|SSE 위치·이벤트| Web
+  API -->|순찰·맵핑 명령| Broker
+  Broker -->|command| Robot
+  Robot -->|pose · status · ACK| Broker
+  Broker --> API
+  Robot -->|MJPEG 영상| Web
+  Vision -->|ROS 탐지 결과| Robot
+  Robot -->|REST · 로봇 토큰 · 탐지 이벤트| API
+  API --> DB
+  API --> External
 ```
 
-### 순찰 E2E (요약)
+### 파트별 역할
 
-```mermaid
-sequenceDiagram
-  participant FE as Frontend
-  participant BE as Backend
-  participant Robot as Jetson Runtime
-  participant AI as AI Pipeline
-
-  FE->>BE: START_PATROL
-  BE->>Robot: MQTT START_PATROL
-  Robot->>AI: ENABLE
-  Robot->>Robot: Nav2 waypoints
-  Robot-->>BE: MQTT pose status
-  BE-->>FE: SSE location
-  AI-->>Robot: detections
-  Robot->>BE: REST events
-  BE-->>FE: SSE emergency general
-  FE->>BE: STOP_PATROL
-  BE->>Robot: MQTT STOP_PATROL
-  BE->>BE: PatrolCompleted AI summary
-```
-
----
-
-## 기술 스택 요약
-
-| 파트 | 핵심 기술 |
-| --- | --- |
-| Frontend | React 18, TypeScript, Vite, Zustand, Tailwind, R3F/Three.js, Recharts |
-| Backend | Spring Boot 4.1, Java 21, JPA, Flyway, MySQL, MQTT, SSE, JWT |
-| IoT | Jetson Orin Nano, ESP32, YDLIDAR, ROS 2 Humble, Nav2, SLAM Toolbox, MQTT |
-| AI | YOLO26n, PaddleOCR, TensorRT/ONNX(엣지), GMS Chat Completions(서버) |
-
----
-
-## Frontend
-
-관제 웹앱입니다. 대시보드에서 지도·라이브캠·이벤트를 한 화면에서 보고, 온보딩으로 로봇·맵·경로를 구성합니다.
-
-**강조 포인트**
-
-- Bearer 인증이 포함된 **커스텀 SSE** 스트림 파서 (`fetch` + `ReadableStream`)
-- SLAM 월드 좌표 → 그리드 → **아이소메트릭 2.5D** 단지 지도
-- 브라우저에서 **MJPEG** 바이너리 파싱·재연결 상태 머신
-- AI 인사이트 `PENDING|PROCESSING` **폴링** + 마크다운 리포트·PDF 내보내기
-- Three.js 기반 로봇 모델·진단 뷰, 온보딩 구역/웨이포인트 편집
-
-상세·실행·API 표: [frontend/README.md](frontend/README.md)
-
----
-
-## Backend
-
-아파트·로봇·순찰·이벤트·통계를 관리하는 API 서버(`oneloop`)입니다. 관리자 JWT와 로봇 서비스 토큰을 분리하고, MQTT 텔레메트리를 SSE로 관제에 전달합니다.
-
-**강조 포인트**
-
-- **이원 인증**: 관리자 JWT / 로봇 토큰 (`ROLE_ROBOT`)
-- MQTT `pose`·`status`·`command/ack` ↔ 도메인 이벤트 ↔ **SSE**
-- 트랜잭션 **AFTER_COMMIT** + 전용 `@Async` 워커: AI 인사이트, 순찰 요약, SMS
-- 탐지 이벤트 생성·불법주차(차량) 판정·증거 업로드
-- Flyway 마이그레이션, OpenAPI(Swagger)
-
-상세·패키지·플로우: [backend/README.md](backend/README.md)
-
----
-
-## IoT (Robot)
-
-Jetson에서 동작하는 로봇 런타임입니다. ESP32 시리얼·ROS2 항법·MQTT 백엔드 연동·AI 게이트를 한 프로세스로 묶습니다.
-
-**강조 포인트**
-
-- `run_integrated.py` **composition root** (시리얼 단일 소유)
-- **Fail-closed** 안전: LiDAR/AI heartbeat, ESP32 워치독, 속도·ARM 제한
-- 순찰 FSM: config/map 검증 → AI ENABLE → Nav2 → DESTINATION STOP → ACK
-- 맵핑: 게임패드 deadman + SLAM Toolbox → 지도 업로드
-- AI 탐지 → 좌표 투영 → outbox → Backend REST
-
-상세·운영·계약: [robot/README.md](robot/README.md)
-
----
-
-## AI
-
-엣지 비전(탐지·OCR)과 서버 LLM(요약·인사이트) 두 축입니다. 엣지 추론 결과는 Robot이 REST로만 Backend에 전달하고, LLM은 Backend가 집계 표/JSON으로 호출합니다.
-
-**강조 포인트**
-
-- **YOLO26n** 8클래스 탐지 (사람·쓰레기·통·번호판 등)
-- **PaddleOCR** 번호판 인식 (라인 완전일치 기준 검증 Acc 약 0.93 — 상세는 하위 문서)
-- Robot↔AI **ROS 계약** (`/ai/control`, `/ai/status`, `/ai/detections`)
-- 차량은 엣지에서 미확정 → Backend가 주차·등록 차량 판정
-- GMS 기반 순찰 요약·주/월 인사이트 (RAG 없음, 표/JSON 입력)
-
-상세·모델 지표: [ai/README.md](ai/README.md)
-
----
-
-## 저장소 구조
-
-```text
-S15P11E103/
-├── frontend/          # R0-Ki 관제 웹
-├── backend/           # oneloop API 서버
-├── robot/             # Jetson IoT 런타임·하드웨어·ROS 설정
-├── ai/                # YOLO·OCR 산출물·문서 (엣지 파이프라인은 Jetson)
-├── infra/             # 배포·Jetson 서비스·OTA 관련
-├── exec/              # 실행/산출물 보조
-└── docs/              # 설계·분석·협업 가이드
-    └── collaboration.md
-```
-
----
-
-## 로컬 실행 개요
-
-시크릿·실서버 주소·토큰은 저장소에 넣지 않습니다. 각 파트의 `.env.example`을 복사해 로컬에서만 채웁니다.
-
-| 파트 | 시작점 | 참고 |
+| 파트 | 책임 | 상세 문서 |
 | --- | --- | --- |
-| Frontend | `frontend/` → `npm install` → `npm run dev` | [frontend/README.md](frontend/README.md), `frontend/.env.example` |
-| Backend | `backend/` → Gradle Boot 실행 | [backend/README.md](backend/README.md), 로컬 DB·설정은 예시 파일만 사용 |
-| IoT | Jetson + `robot/scripts/run.sh` | [robot/README.md](robot/README.md), env는 Git 제외 |
-| AI | 엣지: Jetson AI 서비스 / 서버 LLM: Backend GMS 설정 | [ai/README.md](ai/README.md) |
+| Frontend | 관제 대시보드·지도·영상·온보딩·통계 화면 | [Frontend README](frontend/README.md) |
+| Backend | 인증·순찰 상태·이벤트·알림·실시간 연동·리포트 | [Backend README](backend/README.md) |
+| IoT | 센서·구동 제어, 맵핑·주행, 명령·응답, 탐지 이벤트 전송 | [Robot README](robot/README.md) |
+| AI | 엣지 객체 탐지·번호판 OCR, 서버 요약·인사이트 | [AI README](ai/README.md) |
+| Infra | EC2·MQTT·서비스 배포, GitLab CI/CD, Jetson Pull OTA | [Infra README](infra/README.md) |
 
-인프라·Jetson 서비스: [infra/README.md](infra/README.md), [infra/jetson/README.md](infra/jetson/README.md)
+## 기술 구성
 
----
+| 영역 | 주요 기술 |
+| --- | --- |
+| Web | React 18, TypeScript, Vite, Zustand, Tailwind CSS, Three.js / R3F, Recharts |
+| API | Java 21, Spring Boot 4.1, Spring Security, JPA, Flyway, JWT, SSE |
+| 데이터·통신 | MySQL, MQTT / Eclipse Paho, REST, MJPEG |
+| Robot | Jetson Orin Nano, ESP32, YDLIDAR, ROS 2 Humble, Nav2, SLAM Toolbox |
+| AI | YOLO26n, PaddleOCR, ONNX / TensorRT, GMS Chat Completions |
+| 운영 | AWS EC2, Docker Compose, Nginx, Mosquitto, GitLab Runner |
 
-## 협업 가이드
+모델의 학습 조건·평가 지표는 [탐지 모델 문서](ai/Yolo/docs/models.md)와 [OCR 모델 문서](ai/Ocr/docs/models.md)에 정리했습니다.
 
-Jira, GitLab 브랜치, Commit/MR, CI/CD 규칙은 아래 문서를 따릅니다.
+## 주요 설계
 
-→ [docs/collaboration.md](docs/collaboration.md)
+### 명령 전달과 실제 동작 완료 구분
+
+서버의 명령 전송만으로 순찰 완료를 확정하지 않습니다. 로봇과 `commandId`가 일치하는 성공 ACK를 확인한 뒤 상태를 전환합니다. 로봇 위치·상태는 MQTT로 수집하고 SSE로 관제 화면에 전달합니다.
+
+### 탐지 이벤트 저장과 외부 작업 분리
+
+이벤트·알림 상태를 먼저 저장하고, 커밋 이후 전용 비동기 워커에서 SMS·AI 요약·인사이트를 처리합니다. 외부 호출 실패와 이벤트 저장을 구분해 처리 결과를 추적합니다.
+
+### 로봇 안전 제어와 승인된 배포
+
+로봇 런타임이 시리얼 연결을 단독으로 관리하고, 센서·AI 준비 상태와 heartbeat를 확인합니다. Robot 배포는 브랜치 병합만으로 실행하지 않으며, 버전 태그와 수동 승인 이후 Jetson이 릴리스를 검증·적용합니다.
+
+## 실행과 검증
+
+### 저장소 받기
+
+일부 AI 노트북은 Git LFS로 관리합니다. Git과 Git LFS를 준비한 뒤 내려받습니다.
+
+```bash
+git lfs install
+git clone https://github.com/geunhwa37/R0-Ki.git
+cd R0-Ki
+git lfs pull
+```
+
+### Web
+
+```bash
+cd frontend
+npm ci
+cp .env.example .env
+npm run dev
+```
+
+Backend 주소 등 로컬 설정은 [Frontend 실행 안내](frontend/README.md)를 참고합니다.
+
+### Backend
+
+Java 21과 MySQL·MQTT를 준비하고, [환경 변수 예시](.env.example)를 참고해 환경 변수 또는 Git에서 제외된 `application-secret.yml`로 설정을 주입합니다. 메일·GMS·SMS는 사용하는 기능에 맞는 외부 서비스 설정이 필요합니다.
+
+```bash
+cd backend
+./gradlew bootRun
+# Windows: gradlew.bat bootRun
+```
+
+API 문서: 서버 실행 후 `/swagger-ui.html`. [Backend 상세 안내](backend/README.md)
+
+### 검증 명령
+
+| 파트 | 명령 | 범위 |
+| --- | --- | --- |
+| Frontend | `npm run lint` / `npm run build` | 정적 검사·TypeScript·프로덕션 빌드 |
+| Frontend | `npm run test:map-coordinates` / `npm run test:dashboard-25d` / `npm run test:display-geometry-25d` | 지도 좌표·대시보드·표시 기하 검사 |
+| Backend | `./gradlew test` | 도메인·API·트랜잭션·연동 테스트 |
+| Robot | `bash robot/scripts/test.sh` | 로봇 런타임의 자동 검사 |
+
+Web 명령은 `frontend/`, Backend 명령은 `backend/`, Robot 명령은 저장소 루트에서 실행합니다. 실물 로봇의 센서·구동·통신 확인은 [Robot 운영 안내](robot/README.md)의 환경·절차를 따릅니다.
+
+## 파트별 문서
+
+- **서비스·API:** [Frontend](frontend/README.md), [Backend](backend/README.md)
+- **로봇·AI:** [Robot](robot/README.md), [하드웨어](robot/hardware/README.md), [AI](ai/README.md), [Robot–AI ROS 계약](robot/docs/ai-ros-contract-v1.md)
+- **배포·운영:** [인프라 안내](infra/README.md), [운영 절차](infra/OPERATIONS.md), [CI/CD](infra/CICD_V2_OPERATIONS.md), [Jetson 서비스·OTA](infra/jetson/README.md)
+- **시연·협업:** [시연 시나리오](exec/DEMO_SCENARIO.md), [외부 서비스 설정](exec/EXTERNAL_SERVICES.md), [기존 협업 규칙](docs/collaboration.md)
+
+## 저장소 안내
+
+이 저장소는 SSAFY 팀 프로젝트의 전체 소스와 Git 이력을 보존해 옮긴 GitHub 사본입니다. [원본 GitLab](https://lab.ssafy.com/s15-webmobile3-sub1/S15P11E103)은 그대로 유지하며, 기존 GitLab Runner·실서버·Jetson 배포 설정은 GitHub 저장소와 자동 연결되지 않습니다.
+
+GitHub의 일반 파일 크기 제한에 맞춰 대용량 노트북 한 경로를 Git LFS로 전환했습니다. 커밋 작성자·날짜·내용과 브랜치·태그를 보존했으며, LFS 전환에 따라 커밋 SHA는 변경됐습니다. README 정리는 이전 이력 위에 별도 커밋으로 추가했습니다.
